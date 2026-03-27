@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>セミナー準備ツール</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f5f4f0; --surface:#fff; --surface2:#f9f8f5;
+    --border:#e2e0d8; --text:#1a1917; --text-muted:#6b6860;
+    --mkt:#2563eb; --mkt-light:#eff6ff; --mkt-border:#bfdbfe;
+    --ops:#ea580c; --ops-light:#fff7ed; --ops-border:#fed7aa;
+    --lec:#16a34a; --lec-light:#f0fdf4; --lec-border:#bbf7d0;
+    --radius:10px; --radius-sm:6px;
+    --shadow:0 1px 3px rgba(0,0,0,0.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;}
+
+  .header{background:var(--text);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.2);}
+  .header-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .logo{font-size:17px;font-weight:700;letter-spacing:-0.02em;}
+  .logo span{color:#facc15;}
+  .progress-badge{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:3px 12px;font-size:12px;font-family:'DM Mono',monospace;}
+  .btn-reset{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:var(--radius-sm);padding:5px 12px;font-size:12px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;}
+  .btn-reset:hover{background:rgba(255,255,255,0.2);}
+
+  .main{max-width:820px;margin:0 auto;padding:24px 16px 80px;}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow);}
+
+  .settings-toggle{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;}
+  .settings-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .settings-body{display:none;margin-top:16px;}
+  .settings-body.open{display:block;}
+  .chevron{color:var(--text-muted);transition:transform 0.2s;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(max-width:540px){.grid2{grid-template-columns:1fr;}}
+  .wide{grid-column:1/-1;}
+  .fg{display:flex;flex-direction:column;gap:3px;}
+  .fg label{font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:0.06em;text-transform:uppercase;}
+  .fg input{border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;font-size:13px;font-family:'Noto Sans JP',sans-serif;background:var(--surface2);color:var(--text);transition:border-color 0.15s;}
+  .fg input:focus{outline:none;border-color:var(--mkt);background:#fff;}
+  .fg input[type=password]{font-family:'DM Mono',monospace;}
+  .hint{margin-top:8px;font-size:11px;color:var(--text-muted);}
+
+  .card h2{font-size:14px;font-weight:700;margin-bottom:14px;}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-muted);}
+  .legend-dot{width:8px;height:8px;border-radius:50%;}
+
+  .phase{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden;}
+  .phase-header{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;user-select:none;transition:background 0.1s;}
+  .phase-header:hover{background:var(--surface2);}
+  .phase-num{width:26px;height:26px;border-radius:50%;background:var(--text);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:'DM Mono',monospace;}
+  .phase-info{flex:1;}
+  .phase-name{font-size:14px;font-weight:700;}
+  .phase-timing{font-size:11px;color:var(--text-muted);}
+  .phase-stats{font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;white-space:nowrap;}
+  .phase-chevron{color:var(--text-muted);transition:transform 0.25s;flex-shrink:0;}
+  .phase.open .phase-chevron{transform:rotate(180deg);}
+  .phase-body{display:none;border-top:1px solid var(--border);}
+  .phase.open .phase-body{display:block;}
+
+  .task{border-bottom:1px solid var(--border);}
+  .task:last-child{border-bottom:none;}
+  .task-row{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;transition:background 0.1s;}
+  .task-row:hover{background:var(--surface2);}
+  .task.done .task-row{opacity:0.5;}
+  .task-check{width:16px;height:16px;border:2px solid var(--border);border-radius:3px;cursor:pointer;flex-shrink:0;margin-top:2px;appearance:none;background:#fff;transition:all 0.15s;position:relative;}
+  .task-check:checked{background:var(--text);border-color:var(--text);}
+  .task-check:checked::after{content:'';position:absolute;left:2px;top:0;width:7px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg);}
+  .task-body{flex:1;min-width:0;}
+  .task-title{font-size:13px;font-weight:600;margin-bottom:4px;}
+  .task-meta{display:flex;gap:6px;flex-wrap:wrap;}
+  .role-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:0.04em;}
+  .role-mkt{background:var(--mkt-light);color:var(--mkt);border:1px solid var(--mkt-border);}
+  .role-ops{background:var(--ops-light);color:var(--ops);border:1px solid var(--ops-border);}
+  .role-lec{background:var(--lec-light);color:var(--lec);border:1px solid var(--lec-border);}
+  .task-actions{flex-shrink:0;margin-left:auto;}
+  .btn-generate{background:var(--text);color:#fff;border:none;border-radius:var(--radius-sm);padding:5px 12px;font-size:11px;font-weight:700;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:opacity 0.15s;white-space:nowrap;}
+  .btn-generate:hover:not(:disabled){opacity:0.8;}
+  .btn-generate:disabled{opacity:0.4;cursor:default;}
+
+  .task-result{margin:0 16px 12px 42px;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;background:var(--surface2);}
+  .result-header{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#eeece6;border-bottom:1px solid var(--border);gap:8px;}
+  .result-label{font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;}
+  .result-btns{display:flex;gap:5px;flex-wrap:wrap;}
+  .btn-sm{border:1px solid var(--border);border-radius:4px;padding:2px 9px;font-size:11px;font-weight:600;font-family:'Noto Sans JP',sans-serif;color:var(--text-muted);cursor:pointer;background:none;transition:all 0.15s;white-space:nowrap;}
+  .btn-sm:hover{background:var(--surface);color:var(--text);}
+  .btn-notion{background:#191919;color:#fff;border-color:#191919;}
+  .btn-notion:hover{opacity:0.8;}
+  .btn-notion:disabled{opacity:0.4;cursor:default;}
+  .btn-saved{background:var(--lec-light)!important;color:var(--lec)!important;border-color:var(--lec-border)!important;}
+  .btn-copied{background:var(--mkt-light)!important;color:var(--mkt)!important;border-color:var(--mkt-border)!important;}
+  .result-body{padding:12px 14px;font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word;max-height:400px;overflow-y:auto;}
+  .result-loading{display:flex;align-items:center;gap:8px;padding:14px;color:var(--text-muted);font-size:13px;}
+  .spinner{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--text);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--text);color:#fff;padding:9px 18px;border-radius:24px;font-size:13px;font-weight:600;transition:transform 0.3s;z-index:999;white-space:nowrap;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  @media(max-width:540px){
+    .task-row{flex-wrap:wrap;}
+    .task-actions{margin-left:26px;margin-top:6px;}
+    .task-result{margin-left:16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">セミナー<span>準備ツール</span></div>
+    <div class="progress-badge" id="progressText">0 / 17 完了</div>
+  </div>
+  <button class="btn-reset" onclick="resetAll()">🔄 リセット</button>
+</div>
+
+<div class="main">
+
+  <!-- Notion設定 -->
+  <div class="card">
+    <div class="settings-toggle" onclick="toggleSettings()">
+      <div class="settings-title">⚙️ Notion連携設定</div>
+      <svg class="chevron" id="settingsChevron" width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="settings-body" id="settingsBody">
+      <div class="grid2">
+        <div class="fg">
+          <label>Notion APIトークン</label>
+          <input type="password" id="notionToken" placeholder="secret_xxxx..." oninput="saveSettings()">
+        </div>
+        <div class="fg">
+          <label>データベースID</label>
+          <input type="text" id="notionDbId" placeholder="33024dfc55e180..." oninput="saveSettings()">
+        </div>
+      </div>
+      <p class="hint">⚠️ トークンはブラウザのlocalStorageにのみ保存されます。チャットには貼らないでください。</p>
+    </div>
+  </div>
+
+  <!-- セミナー情報 -->
+  <div class="card">
+    <h2>📋 セミナー情報</h2>
+    <div class="grid2">
+      <div class="fg wide"><label>セミナータイトル</label><input type="text" id="f_title" placeholder="例：医療DX実践セミナー2025" oninput="saveForm()"></div>
+      <div class="fg wide"><label>テーマ・内容</label><input type="text" id="f_theme" placeholder="例：医療現場でのDX活用事例と導入ポイント" oninput="saveForm()"></div>
+      <div class="fg"><label>ターゲット</label><input type="text" id="f_target" placeholder="例：医師・薬剤師" oninput="saveForm()"></div>
+      <div class="fg"><label>開催時間</label><input type="text" id="f_duration" placeholder="例：60分" oninput="saveForm()"></div>
+      <div class="fg"><label>紹介サービス名</label><input type="text" id="f_service" placeholder="例：Medii E相談" oninput="saveForm()"></div>
+      <div class="fg"><label>特典内容</label><input type="text" id="f_bonus" placeholder="例：講演スライドPDF" oninput="saveForm()"></div>
+      <div class="fg"><label>読者・聴衆属性</label><input type="text" id="f_audience" placeholder="例：医療業界のビジネスパーソン" oninput="saveForm()"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--mkt)"></div>マーケ</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--ops)"></div>運営</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--lec)"></div>講師</div>
+  </div>
+
+  <div id="phases"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PHASES=[
+  {num:1,name:"企画・準備",timing:"開催 4〜6週前",tasks:[
+    {id:"t01",title:"開催日・内容・タイトルを決める",roles:["mkt","lec","ops"],
+     prompt:"セミナーのタイトル案を5つ考えてください。\nテーマ：{theme}\nターゲット：{target}\n紹介サービス：{service}\n各案にサブタイトルと参加者へのベネフィットを一言添えてください。"},
+    {id:"t02",title:"セミナーの構成を考える",roles:["mkt"],
+     prompt:"{duration}分のウェビナー構成を作ってください。\nタイトル：{title}\nテーマ：{theme}\n導入〜クロージングまでの時間配分と各パートの目的を含めてください。"},
+    {id:"t03",title:"特典・紹介サービスを決める",roles:["mkt","lec"],
+     prompt:"ウェビナー参加者への特典アイデアを5つ提案してください。\n紹介サービス：{service}\nターゲット：{target}\nサービスの認知・申込につながる具体的な内容でお願いします。"},
+    {id:"t04",title:"バナーコピーを考える",roles:["mkt"],
+     prompt:"セミナー告知バナー用のコピーを3パターン作ってください。\nタイトル：{title}\nテーマ：{theme}\nターゲット：{target}\n各パターンにメインコピー（20字以内）とサブコピー（40字以内）を含めてください。"},
+  ]},
+  {num:2,name:"集客・公開",timing:"開催 2〜4週前",tasks:[
+    {id:"t05",title:"Peatix告知文を作成",roles:["mkt"],
+     prompt:"Peatix用のイベント告知文を書いてください。\nタイトル：{title}\nテーマ：{theme}\nターゲット：{target}\n無料・Zoom開催。参加メリット3点とCTA含む、600字程度。"},
+    {id:"t06",title:"メルマガ初回案内を作成",roles:["ops"],
+     prompt:"既存メルマガ読者向けのセミナー開催告知メールを書いてください。件名含む。\n読者属性：{audience}\nタイトル：{title}\nテーマ：{theme}\n開催1ヶ月前の初回案内文。申込へ誘導するCTAも含めてください。"},
+    {id:"t07",title:"note告知記事を作成",roles:["lec"],
+     prompt:"noteのセミナー告知記事の構成と下書きを書いてください。\nタイトル：{title}\nテーマ：{theme}\nターゲット：{target}\n読者が参加したくなるストーリー型の構成（1500字）。"},
+    {id:"t08",title:"SNS告知文を作成",roles:["lec"],
+     prompt:"X（Twitter）用のセミナー告知ポストを3パターン作ってください。\nタイトル：{title}\nテーマ：{theme}\n140字以内、ハッシュタグ2〜3個含む。"},
+  ]},
+  {num:3,name:"コンテンツ制作",timing:"開催 1〜2週前",tasks:[
+    {id:"t09",title:"スライド構成を作成",roles:["lec"],
+     prompt:"{duration}分ウェビナー用のスライド構成を作ってください。\nタイトル：{title}\nテーマ：{theme}\n各スライドのタイトル・要点（箇条書き）・推奨枚数をMarkdown形式で出力してください。"},
+    {id:"t10",title:"台本を作成",roles:["lec"],
+     prompt:"ウェビナーの話し言葉の台本を作成してください。\nタイトル：{title}\n各スライドで話す内容（1〜2分相当）を書いてください。丁寧語で、聴衆は{audience}です。"},
+    {id:"t11",title:"アンケートフォームを作成",roles:["mkt"],
+     prompt:"セミナー後アンケートの設問を10問作ってください。\nタイトル：{title}\n満足度・理解度・次回参加意向・{service}への関心度を含めてください。Google Forms向けのフォーマットで。"},
+    {id:"t12",title:"リマインドメールを作成",roles:["ops"],
+     prompt:"セミナー7日前と前日のリマインドメールを2通作成してください。\nタイトル：{title}\nZoom URL案内・当日の持ち物・タイムスケジュールを含めてください。件名も含む。"},
+  ]},
+  {num:4,name:"当日・リハーサル",timing:"開催当日",tasks:[
+    {id:"t13",title:"リハーサルチェックリストを作成",roles:["mkt","lec","ops"],
+     prompt:"Zoomウェビナー開催前のリハーサルチェックリストを作成してください。\nタイトル：{title}\n音声・映像・録画設定・スライド共有・アンケート設定・バックアップ確認など、役割別（講師・運営）で整理してください。"},
+    {id:"t14",title:"進行台本を作成",roles:["ops"],
+     prompt:"{duration}分ウェビナーの運営進行台本を作成してください。\nタイトル：{title}\n開場〜終了までの時間軸・アナウンス文（コピペできるもの）・Zoom操作のタイミングを含めてください。"},
+  ]},
+  {num:5,name:"フォローアップ",timing:"開催翌日〜1週間",tasks:[
+    {id:"t15",title:"フォローアップメールを作成",roles:["ops"],
+     prompt:"ウェビナー参加者へのフォローアップメールを作成してください。\nタイトル：{title}\n感謝の言葉・録画URL案内・アンケートURL・次回セミナー告知を含む。件名も含め、温かみのある文体で。"},
+    {id:"t16",title:"特典送付メールを作成",roles:["ops"],
+     prompt:"アンケート回答者への特典送付メールを作成してください。\n特典内容：{bonus}\nタイトル：{title}\n簡潔で受け取った方が嬉しい文体で。件名含む。"},
+    {id:"t17",title:"YouTube概要欄を作成",roles:["ops"],
+     prompt:"YouTube限定公開した録画の概要欄を書いてください。\nタイトル：{title}\nテーマ：{theme}\nサービス：{service}\nチャプター・次回案内・サービスCTAを含む。SEOも意識して。"},
+  ]},
+];
+
+const ROLE_LABELS={mkt:"マーケ",ops:"運営",lec:"講師"};
+const ROLE_CLASS={mkt:"role-mkt",ops:"role-ops",lec:"role-lec"};
+const results={};
+
+window.onload=()=>{
+  loadSettings();loadForm();renderPhases();loadChecks();updateProgress();
+  document.querySelector('.phase').classList.add('open');
+};
+
+function toggleSettings(){
+  const b=document.getElementById('settingsBody');
+  const c=document.getElementById('settingsChevron');
+  b.classList.toggle('open');
+  c.style.transform=b.classList.contains('open')?'rotate(180deg)':'';
+}
+function saveSettings(){
+  localStorage.setItem('nToken',document.getElementById('notionToken').value);
+  localStorage.setItem('nDbId',document.getElementById('notionDbId').value);
+}
+function loadSettings(){
+  document.getElementById('notionToken').value=localStorage.getItem('nToken')||'';
+  document.getElementById('notionDbId').value=localStorage.getItem('nDbId')||'';
+}
+
+function getForm(){
+  return{
+    title:document.getElementById('f_title').value||'[セミナータイトル]',
+    theme:document.getElementById('f_theme').value||'[テーマ]',
+    target:document.getElementById('f_target').value||'[ターゲット]',
+    duration:document.getElementById('f_duration').value||'[時間]',
+    service:document.getElementById('f_service').value||'[サービス名]',
+    bonus:document.getElementById('f_bonus').value||'[特典内容]',
+    audience:document.getElementById('f_audience').value||'[聴衆属性]',
+  };
+}
+function fill(t){
+  const d=getForm();
+  return t.replace(/{title}/g,d.title).replace(/{theme}/g,d.theme)
+    .replace(/{target}/g,d.target).replace(/{duration}/g,d.duration)
+    .replace(/{service}/g,d.service).replace(/{bonus}/g,d.bonus)
+    .replace(/{audience}/g,d.audience);
+}
+function saveForm(){localStorage.setItem('sForm',JSON.stringify(getForm()));}
+function loadForm(){
+  try{
+    const d=JSON.parse(localStorage.getItem('sForm')||'{}');
+    const m={f_title:'title',f_theme:'theme',f_target:'target',f_duration:'duration',f_service:'service',f_bonus:'bonus',f_audience:'audience'};
+    Object.entries(m).forEach(([id,k])=>{if(d[k]&&!d[k].startsWith('['))document.getElementById(id).value=d[k];});
+  }catch(e){}
+}
+
+function renderPhases(){
+  const c=document.getElementById('phases');c.innerHTML='';
+  PHASES.forEach(p=>{
+    const el=document.createElement('div');
+    el.className='phase';el.id='phase_'+p.num;
+    el.innerHTML=`
+      <div class="phase-header" onclick="togglePhase(${p.num})">
+        <div class="phase-num">${p.num}</div>
+        <div class="phase-info">
+          <div class="phase-name">${p.name}</div>
+          <div class="phase-timing">${p.timing}</div>
+        </div>
+        <div class="phase-stats" id="stats_${p.num}">0 / ${p.tasks.length}</div>
+        <svg class="phase-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="phase-body">${p.tasks.map(t=>renderTask(t,p)).join('')}</div>`;
+    c.appendChild(el);
+  });
+}
+function renderTask(t,p){
+  const badges=t.roles.map(r=>`<span class="role-badge ${ROLE_CLASS[r]}">${ROLE_LABELS[r]}</span>`).join('');
+  return`<div class="task" id="task_${t.id}">
+    <div class="task-row">
+      <input type="checkbox" class="task-check" id="chk_${t.id}" onchange="onCheck('${t.id}')">
+      <div class="task-body">
+        <div class="task-title">${t.title}</div>
+        <div class="task-meta">${badges}</div>
+      </div>
+      <div class="task-actions">
+        <button class="btn-generate" id="btn_${t.id}" onclick="generate('${t.id}')">✦ 生成する</button>
+      </div>
+    </div>
+    <div id="result_${t.id}"></div>
+  </div>`;
+}
+function togglePhase(n){document.getElementById('phase_'+n).classList.toggle('open');}
+
+function onCheck(id){
+  const cb=document.getElementById('chk_'+id);
+  document.getElementById('task_'+id).classList.toggle('done',cb.checked);
+  saveChecks();updateProgress();updatePhaseStats();
+}
+function saveChecks(){
+  const s={};document.querySelectorAll('.task-check').forEach(cb=>s[cb.id]=cb.checked);
+  localStorage.setItem('sChecks',JSON.stringify(s));
+}
+function loadChecks(){
+  try{
+    const s=JSON.parse(localStorage.getItem('sChecks')||'{}');
+    Object.entries(s).forEach(([id,v])=>{
+      const cb=document.getElementById(id);
+      if(cb){cb.checked=v;cb.closest('.task')?.classList.toggle('done',v);}
+    });
+  }catch(e){}
+  updatePhaseStats();
+}
+function updateProgress(){
+  const all=document.querySelectorAll('.task-check');
+  const done=Array.from(all).filter(c=>c.checked).length;
+  document.getElementById('progressText').textContent=`${done} / ${all.length} 完了`;
+}
+function updatePhaseStats(){
+  PHASES.forEach(p=>{
+    const done=p.tasks.filter(t=>document.getElementById('chk_'+t.id)?.checked).length;
+    const el=document.getElementById('stats_'+p.num);
+    if(el)el.textContent=`${done} / ${p.tasks.length}`;
+  });
+}
+
+async function generate(taskId){
+  const allTasks=PHASES.flatMap(p=>p.tasks);
+  const task=allTasks.find(t=>t.id===taskId);
+  const phase=PHASES.find(p=>p.tasks.some(t=>t.id===taskId));
+  if(!task)return;
+
+  const prompt=fill(task.prompt);
+  const btn=document.getElementById('btn_'+taskId);
+  const resultEl=document.getElementById('result_'+taskId);
+
+  btn.disabled=true;btn.textContent='生成中...';
+  resultEl.innerHTML=`<div class="task-result"><div class="result-header"><span class="result-label">AI生成結果</span></div><div class="result-loading"><div class="spinner"></div><span>文章を生成しています...</span></div></div>`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    const text=data.content?.map(c=>c.text||'').join('')||'エラーが発生しました';
+    results[taskId]={text,taskTitle:task.title,phase:phase.name,roles:task.roles};
+    showResult(taskId,text);
+  }catch(e){
+    resultEl.innerHTML=`<div class="task-result"><div class="result-body" style="color:#ef4444">生成に失敗しました。再試行してください。</div></div>`;
+  }
+  btn.disabled=false;btn.textContent='✦ 再生成';
+}
+
+function showResult(taskId,text){
+  const resultEl=document.getElementById('result_'+taskId);
+  resultEl.innerHTML=`
+    <div class="task-result">
+      <div class="result-header">
+        <span class="result-label">AI生成結果</span>
+        <div class="result-btns">
+          <button class="btn-sm" id="copy_${taskId}" onclick="copyResult('${taskId}')">📋 コピー</button>
+          <button class="btn-sm btn-notion" id="notion_${taskId}" onclick="saveToNotion('${taskId}')">📥 Notionに保存</button>
+        </div>
+      </div>
+      <div class="result-body">${escHtml(text)}</div>
+    </div>`;
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function copyResult(taskId){
+  const r=results[taskId];if(!r)return;
+  navigator.clipboard.writeText(r.text).then(()=>{
+    const btn=document.getElementById('copy_'+taskId);
+    btn.textContent='✓ コピーしました';btn.classList.add('btn-copied');
+    setTimeout(()=>{btn.textContent='📋 コピー';btn.classList.remove('btn-copied');},2000);
+  });
+}
+
+async function saveToNotion(taskId){
+  const token=document.getElementById('notionToken').value.trim();
+  const dbId=document.getElementById('notionDbId').value.trim();
+  const r=results[taskId];
+  if(!token||!dbId){
+    showToast('⚙️ Notion設定を入力してください');
+    document.getElementById('settingsBody').classList.add('open');
+    document.getElementById('settingsChevron').style.transform='rotate(180deg)';
+    return;
+  }
+  if(!r)return;
+  const btn=document.getElementById('notion_'+taskId);
+  btn.disabled=true;btn.textContent='保存中...';
+  const roleLabel=r.roles.map(v=>({mkt:'マーケ',ops:'運営',lec:'講師'})[v]).join('・');
+  try{
+    const res=await fetch('https://api.notion.com/v1/pages',{
+      method:'POST',
+      headers:{'Authorization':`Bearer ${token}`,'Content-Type':'application/json','Notion-Version':'2022-06-28'},
+      body:JSON.stringify({
+        parent:{database_id:dbId},
+        properties:{
+          'タイトル':{title:[{text:{content:r.taskTitle}}]},
+          'フェーズ':{select:{name:r.phase}},
+          '担当':{select:{name:roleLabel}},
+          'ステータス':{select:{name:'未確認'}},
+          '本文':{rich_text:[{text:{content:r.text.slice(0,2000)}}]},
+        }
+      })
+    });
+    if(res.ok){
+      btn.textContent='✓ 保存しました';
+      btn.className='btn-sm btn-saved';
+      showToast('✅ Notionに保存しました！');
+    }else{
+      const err=await res.json();console.error(err);
+      btn.disabled=false;btn.textContent='📥 Notionに保存';
+      showToast('❌ 保存に失敗しました。設定を確認してください。');
+    }
+  }catch(e){
+    btn.disabled=false;btn.textContent='📥 Notionに保存';
+    showToast('❌ ネットワークエラーが発生しました');
+  }
+}
+
+function resetAll(){
+  if(!confirm('フォームとチェックをリセットしますか？'))return;
+  localStorage.removeItem('sForm');localStorage.removeItem('sChecks');
+  ['f_title','f_theme','f_target','f_duration','f_service','f_bonus','f_audience']
+    .forEach(id=>document.getElementById(id).value='');
+  document.querySelectorAll('.task-check').forEach(cb=>{cb.checked=false;cb.closest('.task')?.classList.remove('done');});
+  document.querySelectorAll('[id^="result_"]').forEach(el=>el.innerHTML='');
+  document.querySelectorAll('[id^="btn_"]').forEach(btn=>{btn.textContent='✦ 生成する';btn.disabled=false;});
+  updateProgress();updatePhaseStats();showToast('リセットしました');
+}
+
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
